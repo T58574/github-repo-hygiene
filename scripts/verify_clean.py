@@ -96,10 +96,11 @@ def verify_repo(
 
     path_hits: list[tuple[str, list[str]]] = []
     wt_secrets: list[str] = []
-    for p in repo_dir.rglob("*"):
-        if ".git" in p.parts or not p.is_file() or p.stat().st_size > 1_000_000:
+    tracked_files = [f for f in git_lines(repo_dir, ["ls-files"]) if f.strip()]
+    for rel in tracked_files:
+        p = repo_dir / rel
+        if not p.is_file() or p.stat().st_size > 1_000_000:
             continue
-        rel = str(p.relative_to(repo_dir))
         txt = p.read_text(errors="ignore")
         if SECRET_PAT.search(txt):
             wt_secrets.append(rel)
